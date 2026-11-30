@@ -6,6 +6,17 @@ export function useAuth() {
     const [profile, setProfile] = useState(null)
     const [loading, setLoading] = useState(true)
 
+    async function fetchProfile(userId) {
+        const { data } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', userId)
+            .single()
+
+        setProfile(data)
+        setLoading(false)
+    }
+
     useEffect(() => {
         // Sesión inicial
         supabase.auth.getSession().then(({ data: { session } }) => {
@@ -28,17 +39,6 @@ export function useAuth() {
 
         return () => subscription.unsubscribe()
     }, [])
-
-    async function fetchProfile(userId) {
-        const { data } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', userId)
-            .single()
-
-        setProfile(data)
-        setLoading(false)
-    }
 
     async function signIn(email, password) {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
