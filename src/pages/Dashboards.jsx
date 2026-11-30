@@ -170,7 +170,15 @@ export function UserDashboard() {
   const courses = useMemo(() => {
     const saved = localStorage.getItem('corepulse_trainer_courses')
     const all = saved ? JSON.parse(saved) : INITIAL_COURSES
-    return all.filter(c => c.status === 'published')
+    return all
+      .filter(c => c.status === 'published')
+      .map(c => ({
+        ...c,
+        chapters: (c.chapters ?? []).map(ch => ({
+          ...ch,
+          videos: (ch.videos ?? []).filter(v => v.status !== 'draft'),
+        })),
+      }))
   }, [])
 
   const filteredCourses = useMemo(() => {

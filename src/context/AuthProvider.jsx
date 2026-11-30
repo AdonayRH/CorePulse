@@ -61,12 +61,12 @@ export function AuthProvider({ children }) {
     }
 
     async function signUp(email, password, fullName) {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
             email,
             password,
             options: { data: { full_name: fullName } }
         })
-        return { error }
+        return { error, needsEmailConfirmation: !error && !data?.session }
     }
 
     async function resetPassword(email) {

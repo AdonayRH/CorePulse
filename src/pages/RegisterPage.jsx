@@ -25,6 +25,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
+  const [infoMsg, setInfoMsg] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   // Track whether the current render comes from a just-completed signup
@@ -46,11 +47,14 @@ export default function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setErrorMsg('')
+    setInfoMsg('')
     setSubmitting(true)
     try {
-      const { error } = await signUp(email, password, fullName)
+      const { error, needsEmailConfirmation } = await signUp(email, password, fullName)
       if (error) {
         setErrorMsg(translateAuthError(error, 'Error al registrarse. Inténtalo de nuevo.'))
+      } else if (needsEmailConfirmation) {
+        setInfoMsg('Te hemos enviado un correo para confirmar tu cuenta. Confírmala e inicia sesión para continuar.')
       } else {
         justSignedUp.current = true
         // useEffect will fire when user state updates and handle redirect
@@ -95,6 +99,12 @@ export default function RegisterPage() {
               <p className="text-sm font-bold text-white">{planMeta.label}</p>
               <p className="text-xs text-purple-400">{planMeta.price} · El pago se completará tras el registro</p>
             </div>
+          </div>
+        )}
+
+        {infoMsg && (
+          <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm p-4 rounded-xl text-center">
+            {infoMsg}
           </div>
         )}
 
