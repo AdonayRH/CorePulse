@@ -78,6 +78,11 @@ export default function LoginPage() {
               placeholder="••••••••"
               className="w-full bg-slate-950 border border-slate-850 focus:border-purple-500 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-purple-500 transition duration-200 text-base"
             />
+            <div className="text-right">
+              <Link to="/forgot-password" className="text-xs text-purple-400 hover:text-purple-300 font-semibold decoration-none transition duration-200">
+                ¿Olvidaste tu contraseña?
+              </Link>
+            </div>
           </div>
           <button
             type="submit" disabled={submitting}

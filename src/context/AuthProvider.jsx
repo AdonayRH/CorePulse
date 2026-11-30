@@ -69,6 +69,18 @@ export function AuthProvider({ children }) {
         return { error }
     }
 
+    async function resetPassword(email) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+            redirectTo: `${window.location.origin}/reset-password`,
+        })
+        return { error }
+    }
+
+    async function updatePassword(newPassword) {
+        const { error } = await supabase.auth.updateUser({ password: newPassword })
+        return { error }
+    }
+
     async function signOut() {
         await supabase.auth.signOut()
     }
@@ -83,6 +95,8 @@ export function AuthProvider({ children }) {
         isUser: profile?.role === 'user',
         signIn,
         signUp,
+        resetPassword,
+        updatePassword,
         signOut,
         refreshProfile,
     }
