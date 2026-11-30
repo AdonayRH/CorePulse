@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Zap } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { translateAuthError } from '../lib/authErrors'
 import { redirectToCheckout } from '../lib/stripe'
 import { Logo } from '../components/Logo'
 
@@ -18,6 +19,7 @@ export default function RegisterPage() {
 
   const selectedPlan = searchParams.get('plan') // 'monthly' | '3months' | '6months' | null
   const planMeta = PLAN_META[selectedPlan] ?? null
+  const priceId = planMeta?.priceId
 
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -33,13 +35,13 @@ export default function RegisterPage() {
 
     const isExempt = ['admin', 'trainer'].includes(profile?.role)
 
-    if (justSignedUp.current && planMeta?.priceId && !isExempt) {
-      redirectToCheckout(planMeta.priceId, user.id, user.email)
+    if (justSignedUp.current && priceId && !isExempt) {
+      redirectToCheckout(priceId, user.id, user.email)
         .catch(() => navigate('/dashboard'))
     } else {
       navigate('/dashboard')
     }
-  }, [user, loading, profile])
+  }, [user, loading, profile, priceId, navigate])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -48,7 +50,7 @@ export default function RegisterPage() {
     try {
       const { error } = await signUp(email, password, fullName)
       if (error) {
-        setErrorMsg(error.message || 'Error al registrarse. Inténtalo de nuevo.')
+        setErrorMsg(translateAuthError(error, 'Error al registrarse. Inténtalo de nuevo.'))
       } else {
         justSignedUp.current = true
         // useEffect will fire when user state updates and handle redirect
