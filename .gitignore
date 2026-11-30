@@ -28,6 +28,7 @@ dist-ssr
 .env.development
 .env.test
 .env.*
+!.env.example
 supabase/*
 .claude/*
 docs/*
