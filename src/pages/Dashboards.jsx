@@ -33,6 +33,12 @@ import {
 } from '../lib/routines'
 
 // --- Initial Mock Data Schema ---
+const STAT_ACCENTS = {
+  purple: 'bg-purple-500/10 border-purple-500/30 text-purple-400',
+  emerald: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400',
+  blue: 'bg-blue-500/10 border-blue-500/30 text-blue-400',
+}
+
 const INITIAL_COURSES = [
   {
     id: 'course-1',
@@ -215,7 +221,7 @@ export function UserDashboard() {
   )
 
   const addToast = (message, type = 'success') => {
-    const id = `toast-${Date.now()}`
+    const id = `toast-${crypto.randomUUID()}`
     setToasts(prev => [...prev, { id, message, type }])
   }
   const removeToast = (id) => setToasts(prev => prev.filter(t => t.id !== id))
@@ -574,7 +580,7 @@ export function UserDashboard() {
                       <span className="text-slate-500 text-xs font-bold uppercase tracking-wider block mb-1">{label}</span>
                       <span className="text-3xl font-black text-white">{value}</span>
                     </div>
-                    <div className={`w-11 h-11 bg-${accent}-500/10 border border-${accent}-500/30 rounded-xl flex items-center justify-center text-${accent}-400`}>
+                    <div className={`w-11 h-11 border rounded-xl flex items-center justify-center ${STAT_ACCENTS[accent]}`}>
                       <Icon className="w-5 h-5" />
                     </div>
                   </div>
@@ -781,7 +787,7 @@ export function TrainerDashboard() {
 
   // --- TOAST NOTIFICATIONS HELPERS ---
   const addToast = (message, type = 'success') => {
-    const id = `toast-${Date.now()}`
+    const id = `toast-${crypto.randomUUID()}`
     setToasts((prev) => [...prev, { id, message, type }])
   }
 

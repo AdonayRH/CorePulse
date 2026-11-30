@@ -4,6 +4,8 @@ import { Menu, X, Search, LogOut, User, BookOpen, Dumbbell, Utensils, ChevronDow
 import { ProfileModal } from './ProfileModal'
 import { Logo } from '../Logo'
 
+const ROLE_LABELS = { admin: 'Administrador', trainer: 'Entrenador', user: 'Alumno' }
+
 export function Navbar({ 
   profile, 
   onSignOut, 
@@ -53,7 +55,7 @@ export function Navbar({
       }
       return profile.full_name.substring(0, 2).toUpperCase()
     }
-    return 'TR'
+    return (profile?.email || '??').substring(0, 2).toUpperCase()
   }
 
   return (
@@ -133,10 +135,10 @@ export function Navbar({
               </div>
               <div className="hidden lg:block pr-1">
                 <p className="text-xs font-bold text-white leading-tight truncate max-w-[100px]">
-                  {profile?.full_name || 'Entrenador'}
+                  {profile?.full_name || 'Usuario'}
                 </p>
                 <span className="text-[10px] font-semibold text-slate-500">
-                  {profile?.role || 'trainer'}
+                  {ROLE_LABELS[profile?.role] || 'Alumno'}
                 </span>
               </div>
               <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${profileMenuOpen ? 'rotate-180' : ''}`} />
@@ -146,11 +148,11 @@ export function Navbar({
             {profileMenuOpen && (
               <div className="absolute right-0 mt-2.5 w-60 rounded-2xl bg-slate-950 border border-slate-850 shadow-2xl shadow-black/80 overflow-hidden py-1.5 z-50">
                 <div className="px-4 py-3 border-b border-slate-900">
-                  <p className="text-sm font-bold text-white truncate">{profile?.full_name || 'Miembro Entrenador'}</p>
-                  <p className="text-xs text-slate-500 truncate mt-0.5">{profile?.email || 'trainer@corepulse.com'}</p>
+                  <p className="text-sm font-bold text-white truncate">{profile?.full_name || 'Usuario'}</p>
+                  <p className="text-xs text-slate-500 truncate mt-0.5">{profile?.email || ''}</p>
                   <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold rounded-full">
                     <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
-                    Instructor
+                    {ROLE_LABELS[profile?.role] || 'Alumno'}
                   </div>
                 </div>
 
