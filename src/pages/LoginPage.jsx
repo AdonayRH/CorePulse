@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { translateAuthError } from '../lib/authErrors'
 import { Logo } from '../components/Logo'
 
 export default function LoginPage() {
@@ -23,7 +24,7 @@ export default function LoginPage() {
     setSubmitting(true)
     try {
       const { error } = await signIn(email, password)
-      if (error) setErrorMsg(error.message || 'Verifica tus credenciales.')
+      if (error) setErrorMsg(translateAuthError(error, 'Verifica tus credenciales.'))
       else navigate('/dashboard')
     } catch {
       setErrorMsg('Error inesperado. Inténtalo de nuevo.')
@@ -77,6 +78,11 @@ export default function LoginPage() {
               placeholder="••••••••"
               className="w-full bg-slate-950 border border-slate-850 focus:border-purple-500 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-purple-500 transition duration-200 text-base"
             />
+            <div className="text-right">
+              <Link to="/forgot-password" className="text-xs text-purple-400 hover:text-purple-300 font-semibold decoration-none transition duration-200">
+                ¿Olvidaste tu contraseña?
+              </Link>
+            </div>
           </div>
           <button
             type="submit" disabled={submitting}
