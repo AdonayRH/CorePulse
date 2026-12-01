@@ -27,7 +27,7 @@ export async function uploadVideo(file, { userId, courseId, videoId, onProgress,
         resolve(publicUrl)
       } else {
         let msg = 'Error al subir el video'
-        try { msg = JSON.parse(xhr.responseText)?.message || msg } catch {}
+        try { msg = JSON.parse(xhr.responseText)?.message || msg } catch { /* respuesta no JSON: se usa el mensaje por defecto */ }
         reject(new Error(msg))
       }
     })

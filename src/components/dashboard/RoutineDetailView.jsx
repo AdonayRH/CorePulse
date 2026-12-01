@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, Plus, Trash2, ChevronUp, ChevronDown, Save, Users } from 'lucide-react'
-import { MUSCLE_GROUP_STYLE, MUSCLE_GROUPS_LIST } from './RoutineCard'
+import { MUSCLE_GROUP_STYLE, MUSCLE_GROUPS_LIST } from '../../lib/uiConstants'
 import { getAssignableUsers } from '../../lib/recipes'
 import { getRoutineAssignments, assignRoutineToUser, unassignRoutineFromUser } from '../../lib/routines'
 

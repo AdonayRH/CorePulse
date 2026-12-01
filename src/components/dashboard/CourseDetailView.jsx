@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { ChapterAccordion } from './ChapterAccordion'
 import { VideoPlayerModal } from './VideoPlayerModal'
-import { ArrowLeft, BookOpen, Trash2, Eye, EyeOff, Save, Film, Clock, Sparkles } from 'lucide-react'
+import { ArrowLeft, Trash2, Eye, EyeOff, Save, Film, Clock, Sparkles } from 'lucide-react'
 
 export function CourseDetailView({ 
   course, 
@@ -11,16 +11,18 @@ export function CourseDetailView({
   onTriggerUpload, 
   addToast 
 }) {
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [category, setCategory] = useState('hipertrofia')
-  const [status, setStatus] = useState('draft')
-  const [chapters, setChapters] = useState([])
+  const [title, setTitle] = useState(course?.title || '')
+  const [description, setDescription] = useState(course?.description || '')
+  const [category, setCategory] = useState(course?.category || 'hipertrofia')
+  const [status, setStatus] = useState(course?.status || 'draft')
+  const [chapters, setChapters] = useState(course?.chapters || [])
   const [isSaving, setIsSaving] = useState(false)
   const [playerVideo, setPlayerVideo] = useState(null) // { url, title } | null
 
-  // Initialize form when course prop changes
-  useEffect(() => {
+  // Re-initialize the form when the course prop changes (adjust state during render)
+  const [syncedCourse, setSyncedCourse] = useState(course)
+  if (course !== syncedCourse) {
+    setSyncedCourse(course)
     if (course) {
       setTitle(course.title || '')
       setDescription(course.description || '')
@@ -28,7 +30,7 @@ export function CourseDetailView({
       setStatus(course.status || 'draft')
       setChapters(course.chapters || [])
     }
-  }, [course])
+  }
 
   const handleToggleStatus = () => {
     const nextStatus = status === 'published' ? 'draft' : 'published'

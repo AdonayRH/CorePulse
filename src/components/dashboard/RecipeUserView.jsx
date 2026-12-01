@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import { ArrowLeft, Clock, Users, Flame, AlertTriangle } from 'lucide-react'
-import { CATEGORY_STYLE } from './RecipeCard'
+import { CATEGORY_STYLE } from '../../lib/uiConstants'
 
 const ALLERGENS = [
   { key: 'gluten',       label: 'Gluten',        emoji: '🌾' },

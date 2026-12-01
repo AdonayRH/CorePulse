@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { BookOpen, Clock, MoreVertical, Edit, Trash2, Eye, EyeOff, Sparkles, Flame, Trophy, Heart } from 'lucide-react'
 
 // Course category icon helper

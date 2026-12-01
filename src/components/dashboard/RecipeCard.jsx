@@ -1,13 +1,6 @@
 import { motion } from 'framer-motion'
 import { Clock, Trash2, Edit2, Eye, EyeOff, Flame, AlertTriangle } from 'lucide-react'
-
-export const CATEGORY_STYLE = {
-  desayuno: { label: 'Desayuno', color: 'text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/20', emoji: '☀️' },
-  almuerzo: { label: 'Almuerzo', color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', emoji: '🥗' },
-  cena:     { label: 'Cena',     color: 'text-blue-400',    bg: 'bg-blue-500/10',    border: 'border-blue-500/20',    emoji: '🌙' },
-  snack:    { label: 'Snack',    color: 'text-purple-400',  bg: 'bg-purple-500/10',  border: 'border-purple-500/20',  emoji: '🍎' },
-  postre:   { label: 'Postre',   color: 'text-pink-400',    bg: 'bg-pink-500/10',    border: 'border-pink-500/20',    emoji: '🍮' },
-}
+import { CATEGORY_STYLE } from '../../lib/uiConstants'
 
 export function RecipeCard({ recipe, onEdit, onDelete, onToggleStatus }) {
   const cat = CATEGORY_STYLE[recipe.category] ?? CATEGORY_STYLE.almuerzo

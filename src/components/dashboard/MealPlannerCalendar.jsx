@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Search, Plus, ChevronDown, User2 } from 'lucide-react'
 import { getAssignableUsers } from '../../lib/recipes'
 import { fetchTrainerMealPlan, setMealPlanEntry, removeMealPlanEntry } from '../../lib/mealPlans'
-import { CATEGORY_STYLE } from './RecipeCard'
+import { CATEGORY_STYLE } from '../../lib/uiConstants'
 
 const DAYS = [
   { key: 0, label: 'Lunes' },
@@ -26,8 +27,18 @@ const MEAL_SLOTS = [
 export function MealPlannerCalendar({ trainerId, recipes, addToast }) {
   const [users, setUsers]               = useState([])
   const [selectedUserId, setSelectedUserId] = useState('')
-  const [entries, setEntries]           = useState([])
-  const [loading, setLoading]           = useState(false)
+  const queryClient = useQueryClient()
+  const planKey = ['trainerMealPlan', selectedUserId]
+  const { data: entries = [], isLoading: loading } = useQuery({
+    queryKey: planKey,
+    queryFn: () => fetchTrainerMealPlan(selectedUserId).catch((err) => {
+      addToast('Error al cargar el plan', 'error')
+      throw err
+    }),
+    enabled: !!selectedUserId,
+    retry: false,
+  })
+  const setEntries = (updater) => queryClient.setQueryData(planKey, (old = []) => updater(old))
   const [picker, setPicker]             = useState(null) // { dayOfWeek, mealSlot }
   const [pickerSearch, setPickerSearch] = useState('')
   const [saving, setSaving]             = useState(null) // `${day}-${slot}`
@@ -35,15 +46,6 @@ export function MealPlannerCalendar({ trainerId, recipes, addToast }) {
   useEffect(() => {
     getAssignableUsers().then(setUsers).catch(() => {})
   }, [])
-
-  useEffect(() => {
-    if (!selectedUserId) { setEntries([]); return }
-    setLoading(true)
-    fetchTrainerMealPlan(selectedUserId)
-      .then(setEntries)
-      .catch(() => addToast('Error al cargar el plan', 'error'))
-      .finally(() => setLoading(false))
-  }, [selectedUserId])
 
   const getEntry = (day, slot) =>
     entries.find(e => e.dayOfWeek === day && e.mealSlot === slot)

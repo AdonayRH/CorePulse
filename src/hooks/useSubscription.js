@@ -1,39 +1,36 @@
-import { useState, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './useAuth'
 
 const EXEMPT_ROLES = ['admin', 'trainer']
+const ACTIVE_STATUSES = ['active', 'trialing']
+
+async function fetchSubscription(userId) {
+  const { data, error } = await supabase
+    .from('subscriptions')
+    .select('*, plan:plans(name, interval)')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (error) throw error
+  return data
+}
 
 export function useSubscription() {
   const { user, profile } = useAuth()
-  const [subscription, setSubscription] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const isExempt = EXEMPT_ROLES.includes(profile?.role)
 
-  useEffect(() => {
-    if (!user) { setLoading(false); return }
-    if (EXEMPT_ROLES.includes(profile?.role)) {
-      setSubscription({ status: 'active' })
-      setLoading(false)
-      return
-    }
-    fetchSubscription()
-  }, [user, profile?.role])
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ['subscription', user?.id],
+    queryFn: () => fetchSubscription(user.id),
+    enabled: !!user && !!profile && !isExempt,
+  })
 
-  async function fetchSubscription() {
-    const { data } = await supabase
-      .from('subscriptions')
-      .select('*, plan:plans(name, interval)')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
+  const subscription = isExempt ? { status: 'active' } : (data ?? null)
+  const loading = !!user && !isExempt && (!profile || isLoading)
+  const hasAccess = isExempt || ACTIVE_STATUSES.includes(subscription?.status)
 
-    setSubscription(data)
-    setLoading(false)
-  }
-
-  const hasAccess = EXEMPT_ROLES.includes(profile?.role) ||
-    ['active', 'trialing'].includes(subscription?.status)
-
-  return { subscription, loading, hasAccess }
+  return { subscription, loading, hasAccess, refetch }
 }

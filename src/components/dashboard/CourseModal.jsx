@@ -1,29 +1,13 @@
-import React, { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, BookOpen, Sparkles, Flame, Trophy, Heart } from 'lucide-react'
 
 export function CourseModal({ isOpen, onClose, onSave, courseToEdit = null }) {
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [category, setCategory] = useState('hipertrofia')
-  const [status, setStatus] = useState('draft')
+  const [title, setTitle] = useState(courseToEdit?.title || '')
+  const [description, setDescription] = useState(courseToEdit?.description || '')
+  const [category, setCategory] = useState(courseToEdit?.category || 'hipertrofia')
+  const [status, setStatus] = useState(courseToEdit?.status || 'draft')
   const [errors, setErrors] = useState({})
-
-  // Fill in data when editing an existing course
-  useEffect(() => {
-    if (courseToEdit) {
-      setTitle(courseToEdit.title || '')
-      setDescription(courseToEdit.description || '')
-      setCategory(courseToEdit.category || 'hipertrofia')
-      setStatus(courseToEdit.status || 'draft')
-    } else {
-      setTitle('')
-      setDescription('')
-      setCategory('hipertrofia')
-      setStatus('draft')
-    }
-    setErrors({})
-  }, [courseToEdit, isOpen])
 
   const handleSubmit = (e) => {
     e.preventDefault()

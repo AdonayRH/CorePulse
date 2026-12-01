@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Film, UploadCloud, CheckCircle, AlertCircle, RefreshCw, Clock } from 'lucide-react'
 import { uploadVideo, MAX_VIDEO_SIZE } from '../../lib/storage'
@@ -38,18 +38,6 @@ export function VideoUploadModal({
   const fileInputRef = useRef(null)
   const xhrRef = useRef(null)
   const videoIdRef = useRef(null)
-
-  useEffect(() => {
-    if (isOpen) {
-      setUploadState('idle')
-      setProgress(0)
-      setVideoUrl(null)
-      setVideoTitle('')
-      setVideoDuration('')
-      setErrorMsg('')
-      setDragActive(false)
-    }
-  }, [isOpen])
 
   // Cancel in-flight upload if modal closes mid-upload
   useEffect(() => {

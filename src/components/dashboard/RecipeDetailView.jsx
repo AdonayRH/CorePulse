@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft, Trash2, Eye, EyeOff, Save, Plus, X,
   ChevronUp, ChevronDown, Flame, Clock, Users, AlertTriangle, UserCheck, Loader2
@@ -45,64 +46,44 @@ const NUTRITION_FIELDS = [
 ]
 
 export function RecipeDetailView({ recipe, onBack, onSave, onDelete, addToast }) {
-  const [name, setName] = useState('')
-  const [category, setCategory] = useState('almuerzo')
-  const [description, setDescription] = useState('')
-  const [servings, setServings] = useState(1)
-  const [prepTime, setPrepTime] = useState(15)
-  const [cookTime, setCookTime] = useState(30)
-  const [status, setStatus] = useState('draft')
-  const [ingredients, setIngredients] = useState([])
-  const [steps, setSteps] = useState([])
-  const [nutrition, setNutrition] = useState({ calories: '', protein: '', carbs: '', fat: '', fiber: '' })
-  const [allergens, setAllergens] = useState([])
+  const [name, setName] = useState(recipe?.name || '')
+  const [category, setCategory] = useState(recipe?.category || 'almuerzo')
+  const [description, setDescription] = useState(recipe?.description || '')
+  const [servings, setServings] = useState(recipe?.servings ?? 1)
+  const [prepTime, setPrepTime] = useState(recipe?.prepTime ?? 15)
+  const [cookTime, setCookTime] = useState(recipe?.cookTime ?? 30)
+  const [status, setStatus] = useState(recipe?.status || 'draft')
+  const [ingredients, setIngredients] = useState(recipe?.ingredients || [])
+  const [steps, setSteps] = useState(recipe?.steps || [])
+  const [nutrition, setNutrition] = useState(recipe?.nutrition || { calories: '', protein: '', carbs: '', fat: '', fiber: '' })
+  const [allergens, setAllergens] = useState(recipe?.allergens || [])
   const [isSaving, setIsSaving] = useState(false)
 
   // Assignment state
-  const [assignableUsers, setAssignableUsers] = useState([])
-  const [assignedIds, setAssignedIds] = useState(new Set())
+  const queryClient = useQueryClient()
   const [togglingUser, setTogglingUser] = useState(null)
-  const [assignmentLoading, setAssignmentLoading] = useState(false)
 
   // New ingredient form
   const [newIngName, setNewIngName] = useState('')
   const [newIngAmount, setNewIngAmount] = useState('')
   const [newIngUnit, setNewIngUnit] = useState('g')
 
-  useEffect(() => {
-    if (!recipe) return
-    setName(recipe.name || '')
-    setCategory(recipe.category || 'almuerzo')
-    setDescription(recipe.description || '')
-    setServings(recipe.servings ?? 1)
-    setPrepTime(recipe.prepTime ?? 15)
-    setCookTime(recipe.cookTime ?? 30)
-    setStatus(recipe.status || 'draft')
-    setIngredients(recipe.ingredients || [])
-    setSteps(recipe.steps || [])
-    setNutrition(recipe.nutrition || { calories: '', protein: '', carbs: '', fat: '', fiber: '' })
-    setAllergens(recipe.allergens || [])
-  }, [recipe?.id])
-
-  // Load assignable users and current assignments for this recipe
-  const loadAssignments = useCallback(async () => {
-    if (!recipe?.id) return
-    setAssignmentLoading(true)
-    try {
-      const [users, ids] = await Promise.all([
-        getAssignableUsers(),
-        getRecipeAssignments(recipe.id),
-      ])
-      setAssignableUsers(users)
-      setAssignedIds(new Set(ids))
-    } catch {
-      // Non-fatal: assignment section stays empty
-    } finally {
-      setAssignmentLoading(false)
-    }
-  }, [recipe?.id])
-
-  useEffect(() => { loadAssignments() }, [loadAssignments])
+  const recipeId = recipe?.id
+  const { data: assignableUsers = [], isLoading: usersLoading } = useQuery({
+    queryKey: ['assignableUsers'],
+    queryFn: getAssignableUsers,
+    enabled: !!recipeId,
+  })
+  const assignmentsKey = ['recipeAssignments', recipeId]
+  const { data: assignedList = [], isLoading: idsLoading } = useQuery({
+    queryKey: assignmentsKey,
+    queryFn: () => getRecipeAssignments(recipeId),
+    enabled: !!recipeId,
+  })
+  const assignedIds = new Set(assignedList)
+  const assignmentLoading = usersLoading || idsLoading
+  const setAssignedIds = (updater) =>
+    queryClient.setQueryData(assignmentsKey, (old = []) => [...updater(new Set(old))])
 
   // ─── Allergens ───────────────────────────────────────────────────────────
   const toggleAllergen = (key) =>

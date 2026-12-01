@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronDown, Plus, Trash2, Edit2, Play, Check, X, Film, Clock, Eye, EyeOff } from 'lucide-react'
 

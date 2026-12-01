@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react'
-import { CourseCard, CourseCardSkeleton } from './CourseCard'
-import { BookOpen, Eye, Edit3, Plus, Search, HelpCircle, ArrowRight } from 'lucide-react'
+import { useState } from 'react'
+import { CourseCard } from './CourseCard'
+import { BookOpen, Eye, Edit3, Plus, Search, ArrowRight } from 'lucide-react'
 
 export function CourseList({ 
   courses, 
@@ -12,16 +12,6 @@ export function CourseList({
   setSearchQuery 
 }) {
   const [activeFilter, setActiveFilter] = useState('all') // 'all', 'published', 'draft'
-  const [fakeLoading, setFakeLoading] = useState(false)
-
-  // Trigger fake loading when changing filter/search to give a premium reactive SaaS feel
-  useEffect(() => {
-    setFakeLoading(true)
-    const timer = setTimeout(() => {
-      setFakeLoading(false)
-    }, 500)
-    return () => clearTimeout(timer)
-  }, [activeFilter, searchQuery])
 
   // Filter & Search Logic
   const filteredCourses = courses.filter((course) => {
@@ -132,14 +122,7 @@ export function CourseList({
 
       {/* ─── GRID / CARDS AREA ─── */}
       <section className="min-h-[300px]">
-        {fakeLoading ? (
-          /* Loading skeletons */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <CourseCardSkeleton />
-            <CourseCardSkeleton />
-            <CourseCardSkeleton />
-          </div>
-        ) : filteredCourses.length > 0 ? (
+        {filteredCourses.length > 0 ? (
           /* Real courses grid */
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredCourses.map((course) => (
