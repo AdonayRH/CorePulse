@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Check, Flame } from 'lucide-react'
-import { CATEGORY_STYLE } from './RecipeCard'
+import { CATEGORY_STYLE } from '../../lib/uiConstants'
 
 const MEAL_SLOTS = [
   { key: 'desayuno', label: 'Desayuno', emoji: '🌅', time: '08:00' },

@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../hooks/useAuth'
 import { useSubscription } from '../hooks/useSubscription'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { BookOpen, Dumbbell, PlayCircle, ArrowLeft, Lock, AlertTriangle, Clock, LogOut, Plus, Utensils, ChefHat } from 'lucide-react'
+import { BookOpen, Dumbbell, PlayCircle, Lock, AlertTriangle, Clock, LogOut, Plus, Utensils, ChefHat } from 'lucide-react'
 
 // --- Dashboard Component Imports ---
 import { Navbar } from '../components/dashboard/Navbar'
@@ -191,33 +192,25 @@ export function UserDashboard() {
     )
   }, [courses, searchQuery])
 
-  const [assignedRecipes, setAssignedRecipes] = useState([])
-  const [assignedRecipesLoading, setAssignedRecipesLoading] = useState(false)
   const [activeNutritionRecipe, setActiveNutritionRecipe] = useState(null)
-  const [mealPlanEntries, setMealPlanEntries] = useState([])
-  const [mealPlanLoading, setMealPlanLoading] = useState(false)
-  const [assignedRoutines, setAssignedRoutines] = useState([])
-  const [routinesLoading, setRoutinesLoading] = useState(false)
   const [activeRoutine, setActiveRoutine] = useState(null)
 
-  useEffect(() => {
-    if (!profile?.id || isTrainer || isAdmin) return
-    setAssignedRecipesLoading(true)
-    fetchAssignedRecipes()
-      .then(data => setAssignedRecipes(data))
-      .catch(() => {})
-      .finally(() => setAssignedRecipesLoading(false))
-    setMealPlanLoading(true)
-    fetchUserMealPlan()
-      .then(data => setMealPlanEntries(data))
-      .catch(() => {})
-      .finally(() => setMealPlanLoading(false))
-    setRoutinesLoading(true)
-    fetchAssignedRoutines()
-      .then(data => setAssignedRoutines(data))
-      .catch(() => {})
-      .finally(() => setRoutinesLoading(false))
-  }, [profile?.id, isTrainer, isAdmin])
+  const studentDataEnabled = !!profile?.id && !isTrainer && !isAdmin
+  const { data: assignedRecipes = [], isLoading: assignedRecipesLoading } = useQuery({
+    queryKey: ['assignedRecipes', profile?.id],
+    queryFn: fetchAssignedRecipes,
+    enabled: studentDataEnabled,
+  })
+  const { data: mealPlanEntries = [], isLoading: mealPlanLoading } = useQuery({
+    queryKey: ['mealPlan', profile?.id],
+    queryFn: fetchUserMealPlan,
+    enabled: studentDataEnabled,
+  })
+  const { data: assignedRoutines = [], isLoading: routinesLoading } = useQuery({
+    queryKey: ['assignedRoutines', profile?.id],
+    queryFn: fetchAssignedRoutines,
+    enabled: studentDataEnabled,
+  })
 
   // Enrich meal plan entries with full recipe data from assignedRecipes (avoids double fetch)
   const enrichedMealPlan = useMemo(() =>
@@ -642,6 +635,13 @@ export function TrainerDashboard() {
 
   // Custom toast list state
   const [toasts, setToasts] = useState([])
+  const addToast = (message, type = 'success') => {
+    const id = `toast-${crypto.randomUUID()}`
+    setToasts((prev) => [...prev, { id, message, type }])
+  }
+  const removeToast = (id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id))
+  }
 
   // Main Courses state, load from localStorage if exists for extreme persistent feeling
   const [courses, setCourses] = useState(() => {
@@ -655,18 +655,20 @@ export function TrainerDashboard() {
   }, [courses])
 
   // ─── RECIPES STATE (Supabase) ─────────────────────────────────────────────
-  const [recipes, setRecipes] = useState([])
-  const [recipesLoading, setRecipesLoading] = useState(true)
+  const queryClient = useQueryClient()
+  const recipesKey = ['trainerRecipes', profile?.id]
+  const { data: recipes = [], isLoading: recipesLoading } = useQuery({
+    queryKey: recipesKey,
+    queryFn: () => fetchTrainerRecipes(profile.id).catch((err) => {
+      addToast('Error al cargar las recetas', 'error')
+      throw err
+    }),
+    enabled: !!profile?.id,
+    retry: false,
+  })
+  const setRecipes = (updater) =>
+    queryClient.setQueryData(recipesKey, (old = []) => updater(old))
   const [activeRecipeId, setActiveRecipeId] = useState(null)
-
-  useEffect(() => {
-    if (!profile?.id) return
-    setRecipesLoading(true)
-    fetchTrainerRecipes(profile.id)
-      .then(data => setRecipes(data))
-      .catch(() => addToast('Error al cargar las recetas', 'error'))
-      .finally(() => setRecipesLoading(false))
-  }, [profile?.id])
 
   const handleCreateRecipe = async () => {
     try {
@@ -721,18 +723,19 @@ export function TrainerDashboard() {
   const activeRecipe = recipes.find(r => r.id === activeRecipeId)
 
   // ─── ROUTINES STATE (Supabase) ────────────────────────────────────────────
-  const [routines, setRoutines]             = useState([])
-  const [trainerRoutinesLoading, setTrainerRoutinesLoading] = useState(true)
+  const routinesKey = ['trainerRoutines', profile?.id]
+  const { data: routines = [], isLoading: trainerRoutinesLoading } = useQuery({
+    queryKey: routinesKey,
+    queryFn: () => fetchTrainerRoutines(profile.id).catch((err) => {
+      addToast('Error al cargar las rutinas', 'error')
+      throw err
+    }),
+    enabled: !!profile?.id,
+    retry: false,
+  })
+  const setRoutines = (updater) =>
+    queryClient.setQueryData(routinesKey, (old = []) => updater(old))
   const [activeRoutineId, setActiveRoutineId] = useState(null)
-
-  useEffect(() => {
-    if (!profile?.id) return
-    setTrainerRoutinesLoading(true)
-    fetchTrainerRoutines(profile.id)
-      .then(data => setRoutines(data))
-      .catch(() => addToast('Error al cargar las rutinas', 'error'))
-      .finally(() => setTrainerRoutinesLoading(false))
-  }, [profile?.id])
 
   const handleCreateRoutine = async () => {
     try {
@@ -792,16 +795,6 @@ export function TrainerDashboard() {
   // --- CURRENT VIEW WORKSPACE ---
   // null means showing Course Grid list, otherwise shows course id
   const [activeCourseId, setActiveCourseId] = useState(null)
-
-  // --- TOAST NOTIFICATIONS HELPERS ---
-  const addToast = (message, type = 'success') => {
-    const id = `toast-${crypto.randomUUID()}`
-    setToasts((prev) => [...prev, { id, message, type }])
-  }
-
-  const removeToast = (id) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id))
-  }
 
   // --- COURSE CRUD OPERATIONS ---
 
@@ -955,6 +948,7 @@ export function TrainerDashboard() {
                 transition={{ duration: 0.25 }}
               >
                 <RecipeDetailView
+                  key={activeRecipe.id}
                   recipe={activeRecipe}
                   onBack={() => setActiveRecipeId(null)}
                   onSave={handleSaveRecipe}
@@ -1180,7 +1174,8 @@ export function TrainerDashboard() {
       {/* ─── DIALOG MODALS ─── */}
 
       {/* Course Create/Edit Metadata Modal */}
-      <CourseModal
+      {isCourseModalOpen && <CourseModal
+        key={selectedCourseForEdit?.id ?? 'new'}
         isOpen={isCourseModalOpen}
         onClose={() => {
           setIsCourseModalOpen(false)
@@ -1188,10 +1183,10 @@ export function TrainerDashboard() {
         }}
         onSave={handleSaveCourseMetadata}
         courseToEdit={selectedCourseForEdit}
-      />
+      />}
 
       {/* Drag & Drop video uploader */}
-      <VideoUploadModal
+      {isVideoModalOpen && <VideoUploadModal
         isOpen={isVideoModalOpen}
         onClose={() => {
           setIsVideoModalOpen(false)
@@ -1202,7 +1197,7 @@ export function TrainerDashboard() {
         courseId={activeCourseId}
         userId={profile?.id}
         addToast={addToast}
-      />
+      />}
     </div>
   )
 }

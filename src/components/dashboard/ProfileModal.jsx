@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, User, Camera, CreditCard, Save, Check, Upload, Shield, Loader2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
@@ -20,7 +20,7 @@ export function ProfileModal({ isOpen, onClose }) {
   const [checkoutError, setCheckoutError] = useState('')
 
   // Perfil tab
-  const [fullName, setFullName] = useState('')
+  const [fullName, setFullName] = useState(profile?.full_name || '')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [saveError, setSaveError] = useState('')
@@ -28,20 +28,6 @@ export function ProfileModal({ isOpen, onClose }) {
   // Foto tab
   const [dragOver, setDragOver] = useState(false)
   const fileRef = useRef(null)
-
-  useEffect(() => {
-    if (profile?.full_name) setFullName(profile.full_name)
-  }, [profile])
-
-  // Reset state when modal closes
-  useEffect(() => {
-    if (!isOpen) {
-      setActiveTab('perfil')
-      setCheckoutError('')
-      setSaved(false)
-      setSaveError('')
-    }
-  }, [isOpen])
 
   const handleSelectPlan = async (plan) => {
     if (!plan.priceId || plan.priceId.startsWith('price_XXXX')) return

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, Clock, Dumbbell, X, ChevronRight, Timer } from 'lucide-react'
-import { MUSCLE_GROUP_STYLE } from './RoutineCard'
+import { MUSCLE_GROUP_STYLE } from '../../lib/uiConstants'
 
 // ─── Exercise detail modal ────────────────────────────────────────────────────
 

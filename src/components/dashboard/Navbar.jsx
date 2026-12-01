@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Menu, X, Search, LogOut, User, BookOpen, Dumbbell, Utensils, ChevronDown } from 'lucide-react'
 import { ProfileModal } from './ProfileModal'
@@ -12,8 +12,7 @@ export function Navbar({
   activeTab, 
   setActiveTab, 
   searchQuery, 
-  setSearchQuery, 
-  addToast 
+  setSearchQuery
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
@@ -248,7 +247,7 @@ export function Navbar({
       )}
     </header>
 
-    <ProfileModal isOpen={profileModalOpen} onClose={() => setProfileModalOpen(false)} />
+    {profileModalOpen && <ProfileModal isOpen onClose={() => setProfileModalOpen(false)} />}
     </>
   )
 }
