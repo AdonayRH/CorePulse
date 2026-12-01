@@ -26,7 +26,7 @@ function getWeekDates() {
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(today)
     d.setDate(today.getDate() + (i - todayDow))
-    return { dow: i, iso: d.toISOString().split('T')[0], day: d.getDate(), month: d.getMonth() }
+    return { dow: i, iso: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, day: d.getDate(), month: d.getMonth() }
   })
 }
 

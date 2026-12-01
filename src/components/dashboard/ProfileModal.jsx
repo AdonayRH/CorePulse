@@ -13,10 +13,11 @@ const TABS = [
 ]
 
 export function ProfileModal({ isOpen, onClose }) {
-  const { user, profile } = useAuth()
+  const { user, profile, refreshProfile } = useAuth()
   const { subscription } = useSubscription()
   const [activeTab, setActiveTab] = useState('perfil')
   const [checkoutLoading, setCheckoutLoading] = useState(null) // plan id being loaded
+  const [checkoutError, setCheckoutError] = useState('')
 
   // Perfil tab
   const [fullName, setFullName] = useState('')
@@ -36,6 +37,7 @@ export function ProfileModal({ isOpen, onClose }) {
   useEffect(() => {
     if (!isOpen) {
       setActiveTab('perfil')
+      setCheckoutError('')
       setSaved(false)
       setSaveError('')
     }
@@ -44,10 +46,12 @@ export function ProfileModal({ isOpen, onClose }) {
   const handleSelectPlan = async (plan) => {
     if (!plan.priceId || plan.priceId.startsWith('price_XXXX')) return
     setCheckoutLoading(plan.id)
+    setCheckoutError('')
     try {
-      await redirectToCheckout(plan.priceId, user.id, profile?.email)
+      await redirectToCheckout(plan.priceId, user.id, user.email)
     } catch (err) {
       console.error('Checkout error:', err)
+      setCheckoutError('No se pudo iniciar el pago. Inténtalo de nuevo en unos minutos.')
       setCheckoutLoading(null)
     }
   }
@@ -64,10 +68,13 @@ export function ProfileModal({ isOpen, onClose }) {
     if (error) {
       setSaveError('No se pudo guardar. Inténtalo de nuevo.')
     } else {
+      await refreshProfile()
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
     }
   }
+
+  const hasActivePlan = ['active', 'trialing'].includes(subscription?.status) && !['admin', 'trainer'].includes(profile?.role)
 
   if (!isOpen) return null
 
@@ -259,6 +266,9 @@ export function ProfileModal({ isOpen, onClose }) {
                   className="space-y-3"
                 >
                   {/* Current status */}
+                  {checkoutError && (
+                    <div className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs rounded-xl">{checkoutError}</div>
+                  )}
                   {subscription?.status === 'active' ? (
                     <div className="flex items-center justify-between p-3.5 bg-emerald-500/5 border border-emerald-500/20 rounded-xl">
                       <div className="flex items-center gap-2">
@@ -304,7 +314,7 @@ export function ProfileModal({ isOpen, onClose }) {
                           </div>
                           <button
                             onClick={() => handleSelectPlan(plan)}
-                            disabled={!!checkoutLoading}
+                            disabled={!!checkoutLoading || hasActivePlan}
                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition-all duration-200 cursor-pointer border-0 disabled:opacity-50 ${
                               plan.highlight
                                 ? 'bg-gradient-to-r from-purple-500 to-emerald-500 text-white'

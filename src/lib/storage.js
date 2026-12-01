@@ -53,7 +53,7 @@ export async function uploadVideo(file, { userId, courseId, videoId, onProgress,
 export async function deleteVideo(videoUrl) {
   const marker = `/object/public/${BUCKET}/`
   const idx = videoUrl?.indexOf(marker)
-  if (!idx || idx === -1) return
+  if (idx === undefined || idx === -1) return
   const path = videoUrl.slice(idx + marker.length)
   await supabase.storage.from(BUCKET).remove([path])
 }

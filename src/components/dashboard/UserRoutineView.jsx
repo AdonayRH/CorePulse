@@ -134,7 +134,7 @@ export function UserRoutineView({ routine, onBack }) {
   const allMuscles   = [...new Set(routine.exercises.flatMap(e => e.muscleGroups || []))]
   const estimatedMin = routine.exercises.reduce((sum, e) => {
     const setsTime = (e.sets?.length || 0) * 0.5
-    const restTime = ((e.sets?.length || 0) - 1) * ((e.restSeconds || 60) / 60)
+    const restTime = Math.max(0, (e.sets?.length || 0) - 1) * ((e.restSeconds || 60) / 60)
     return sum + setsTime + restTime
   }, 0)
 
