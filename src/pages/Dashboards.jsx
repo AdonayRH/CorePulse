@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../hooks/useAuth'
 import { useSubscription } from '../hooks/useSubscription'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { BookOpen, Dumbbell, PlayCircle, Lock, AlertTriangle, Clock, LogOut, Plus, Utensils, ChefHat } from 'lucide-react'
 
@@ -157,7 +157,9 @@ function getGateKey(subscription) {
 
 export function UserDashboard() {
   const { profile, signOut, isTrainer, isAdmin, loading: authLoading } = useAuth()
-  const { subscription, loading: subLoading, hasAccess } = useSubscription()
+  const [searchParams] = useSearchParams()
+  const justPaid = searchParams.get('checkout') === 'success'
+  const { subscription, loading: subLoading, hasAccess, isPastDue, confirmingPayment } = useSubscription({ poll: justPaid })
 
   const [activeTab, setActiveTab] = useState('courses')
   const [activeCourseId, setActiveCourseId] = useState(null)
@@ -234,6 +236,18 @@ export function UserDashboard() {
     return (
       <div className="h-full bg-[#090b11] flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-purple-500/40 border-t-purple-500 rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  if (confirmingPayment) {
+    return (
+      <div className="h-full bg-[#090b11] flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <div className="w-10 h-10 border-2 border-purple-500/40 border-t-purple-500 rounded-full animate-spin" />
+        <h1 className="text-xl font-black text-white">Confirmando tu pago…</h1>
+        <p className="text-sm text-slate-400 max-w-sm">
+          Estamos activando tu suscripción. Suele tardar unos segundos; si pasa más de un par de minutos, recarga la página o escríbenos.
+        </p>
       </div>
     )
   }
@@ -356,6 +370,12 @@ export function UserDashboard() {
         setSearchQuery={setSearchQuery}
         addToast={addToast}
       />
+
+      {isPastDue && (
+        <div className="bg-rose-500/10 border-b border-rose-500/30 text-rose-300 text-sm text-center px-4 py-2.5">
+          No hemos podido cobrar tu suscripción. Mantienes el acceso unos días mientras reintentamos el cobro; si no se resuelve, perderás el acceso.
+        </div>
+      )}
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10 relative">
         <AnimatePresence mode="wait">

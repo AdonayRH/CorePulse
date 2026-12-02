@@ -4,13 +4,9 @@ import { ArrowLeft, Zap } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { translateAuthError } from '../lib/authErrors'
 import { redirectToCheckout } from '../lib/stripe'
+import { PLAN_SLUG_TO_INTERVAL } from '../lib/plans'
+import { usePlans } from '../hooks/usePlans'
 import { Logo } from '../components/Logo'
-
-const PLAN_META = {
-  monthly:  { label: 'Plan Mensual',  price: '125€/mes',     priceId: import.meta.env.VITE_STRIPE_PRICE_MONTHLY },
-  '3months':{ label: 'Plan 3 Meses', price: '300€ · ahorra 20%', priceId: import.meta.env.VITE_STRIPE_PRICE_3MONTHS },
-  '6months':{ label: 'Plan 6 Meses', price: '525€ · ahorra 30%', priceId: import.meta.env.VITE_STRIPE_PRICE_6MONTHS },
-}
 
 export default function RegisterPage() {
   const { user, profile, signUp, loading } = useAuth()
@@ -18,7 +14,8 @@ export default function RegisterPage() {
   const [searchParams] = useSearchParams()
 
   const selectedPlan = searchParams.get('plan') // 'monthly' | '3months' | '6months' | null
-  const planMeta = PLAN_META[selectedPlan] ?? null
+  const { plans, loading: plansLoading } = usePlans()
+  const planMeta = plans.find(p => p.interval === PLAN_SLUG_TO_INTERVAL[selectedPlan]) ?? null
   const priceId = planMeta?.priceId
 
   const [fullName, setFullName] = useState('')
@@ -33,6 +30,7 @@ export default function RegisterPage() {
 
   useEffect(() => {
     if (!user || loading) return
+    if (selectedPlan && plansLoading) return
 
     const isExempt = ['admin', 'trainer'].includes(profile?.role)
 
@@ -42,7 +40,7 @@ export default function RegisterPage() {
     } else {
       navigate('/dashboard')
     }
-  }, [user, loading, profile, priceId, navigate])
+  }, [user, loading, profile, priceId, selectedPlan, plansLoading, navigate])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -96,8 +94,8 @@ export default function RegisterPage() {
               <Zap className="w-4 h-4 text-purple-400" />
             </div>
             <div>
-              <p className="text-sm font-bold text-white">{planMeta.label}</p>
-              <p className="text-xs text-purple-400">{planMeta.price} · El pago se completará tras el registro</p>
+              <p className="text-sm font-bold text-white">{planMeta.name}</p>
+              <p className="text-xs text-purple-400">{planMeta.price} {planMeta.period}{planMeta.savings ? ` · ${planMeta.savings.toLowerCase()}` : ''} · El pago se completará tras el registro</p>
             </div>
           </div>
         )}

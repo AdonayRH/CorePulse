@@ -4,7 +4,9 @@ import { X, User, Camera, CreditCard, Save, Check, Upload, Shield, Loader2 } fro
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
 import { useSubscription } from '../../hooks/useSubscription'
-import { PLANS, redirectToCheckout } from '../../lib/stripe'
+import { redirectToCheckout } from '../../lib/stripe'
+import { usePlans } from '../../hooks/usePlans'
+import { usePayments } from '../../hooks/usePayments'
 
 const TABS = [
   { id: 'perfil', label: 'Perfil', Icon: User },
@@ -14,8 +16,10 @@ const TABS = [
 
 export function ProfileModal({ isOpen, onClose }) {
   const { user, profile, refreshProfile } = useAuth()
-  const { subscription } = useSubscription()
+  const { subscription, hasAccess, isPastDue, willCancel, renewalDate } = useSubscription()
+  const { plans, loading: plansLoading } = usePlans()
   const [activeTab, setActiveTab] = useState('perfil')
+  const { payments } = usePayments({ enabled: activeTab === 'suscripcion' })
   const [checkoutLoading, setCheckoutLoading] = useState(null) // plan id being loaded
   const [checkoutError, setCheckoutError] = useState('')
 
@@ -30,7 +34,7 @@ export function ProfileModal({ isOpen, onClose }) {
   const fileRef = useRef(null)
 
   const handleSelectPlan = async (plan) => {
-    if (!plan.priceId || plan.priceId.startsWith('price_XXXX')) return
+    if (!plan.priceId) return
     setCheckoutLoading(plan.id)
     setCheckoutError('')
     try {
@@ -60,7 +64,11 @@ export function ProfileModal({ isOpen, onClose }) {
     }
   }
 
-  const hasActivePlan = ['active', 'trialing'].includes(subscription?.status) && !['admin', 'trainer'].includes(profile?.role)
+  const isExempt = ['admin', 'trainer'].includes(profile?.role)
+  const hasActivePlan = hasAccess && !isExempt
+  const renewalText = renewalDate
+    ? renewalDate.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
+    : null
 
   if (!isOpen) return null
 
@@ -255,13 +263,31 @@ export function ProfileModal({ isOpen, onClose }) {
                   {checkoutError && (
                     <div className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs rounded-xl">{checkoutError}</div>
                   )}
-                  {subscription?.status === 'active' ? (
-                    <div className="flex items-center justify-between p-3.5 bg-emerald-500/5 border border-emerald-500/20 rounded-xl">
-                      <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                        <span className="text-sm font-bold text-emerald-400">Suscripción Activa</span>
+                  {hasActivePlan ? (
+                    <div className={`p-3.5 border rounded-xl space-y-1.5 ${isPastDue ? 'bg-rose-500/5 border-rose-500/20' : willCancel ? 'bg-amber-500/5 border-amber-500/20' : 'bg-emerald-500/5 border-emerald-500/20'}`}>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-2 h-2 rounded-full animate-pulse ${isPastDue ? 'bg-rose-400' : willCancel ? 'bg-amber-400' : 'bg-emerald-400'}`} />
+                          <span className={`text-sm font-bold ${isPastDue ? 'text-rose-400' : willCancel ? 'text-amber-400' : 'text-emerald-400'}`}>
+                            {isPastDue ? 'Pago pendiente' : willCancel ? 'Cancelada' : 'Suscripción Activa'}
+                          </span>
+                        </div>
+                        <span className="text-xs text-slate-400 font-semibold">{subscription?.plan?.name}</span>
                       </div>
-                      <span className="text-xs text-slate-400 font-semibold">{subscription.plan?.name}</span>
+                      {renewalText && (
+                        <p className="text-[11px] text-slate-400">
+                          {isPastDue
+                            ? 'No hemos podido cobrar tu suscripción. Mantendrás el acceso unos días mientras se reintenta el cobro; si no se resuelve, lo perderás.'
+                            : willCancel
+                              ? `Tu acceso continúa hasta el ${renewalText}. No se renovará.`
+                              : `Próxima renovación: ${renewalText}`}
+                        </p>
+                      )}
+                    </div>
+                  ) : isExempt ? (
+                    <div className="flex items-center gap-2 p-3.5 bg-emerald-500/5 border border-emerald-500/20 rounded-xl">
+                      <div className="w-2 h-2 rounded-full bg-emerald-400" />
+                      <span className="text-sm font-bold text-emerald-400">Acceso incluido en tu rol</span>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 p-3.5 bg-amber-500/5 border border-amber-500/20 rounded-xl">
@@ -270,7 +296,10 @@ export function ProfileModal({ isOpen, onClose }) {
                     </div>
                   )}
 
-                  {PLANS.map(plan => (
+                  {plansLoading && (
+                    <div className="flex justify-center py-4"><Loader2 className="w-5 h-5 text-slate-500 animate-spin" /></div>
+                  )}
+                  {!isExempt && plans.map(plan => (
                     <div
                       key={plan.id}
                       className={`p-4 rounded-2xl border transition-all duration-200 ${
@@ -315,6 +344,30 @@ export function ProfileModal({ isOpen, onClose }) {
                       </div>
                     </div>
                   ))}
+
+                  {payments.length > 0 && (
+                    <div className="pt-2 space-y-1.5">
+                      <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Historial de pagos</p>
+                      {payments.map(pay => (
+                        <div key={pay.id} className="flex items-center justify-between gap-3 p-2.5 bg-slate-900/20 border border-slate-800/80 rounded-xl text-xs">
+                          <span className="text-slate-400">
+                            {new Date(pay.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          </span>
+                          <span className="text-white font-bold">
+                            {new Intl.NumberFormat('es-ES', { style: 'currency', currency: (pay.currency || 'eur').toUpperCase() }).format(Number(pay.amount))}
+                          </span>
+                          <span className={['paid', 'succeeded'].includes(pay.status) ? 'text-emerald-400' : 'text-rose-400'}>
+                            {['paid', 'succeeded'].includes(pay.status) ? 'Pagado' : pay.status === 'failed' ? 'Fallido' : pay.status}
+                          </span>
+                          {pay.invoice_url && (
+                            <a href={pay.invoice_url} target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 font-semibold">
+                              Factura
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   <p className="text-[10px] text-slate-600 text-center pt-1">
                     El pago se gestiona de forma segura a través de Stripe.
